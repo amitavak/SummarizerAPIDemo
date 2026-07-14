@@ -1,0 +1,22 @@
+{
+  "name": "summarizer-api-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive, zero-build Playground POC for the browser Summarizer API (Chrome built-in AI / Gemini Nano).",
+  "keywords": [
+    "summarizer-api",
+    "built-in-ai",
+    "gemini-nano",
+    "on-device-ai",
+    "chrome"
+  ],
+  "scripts": {
+    "start": "live-server --port=8080 --entry-file=index.html",
+    "serve": "live-server --port=8080"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  },
+  "license": "MIT"
+}

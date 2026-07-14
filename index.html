@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Summarizer API Playground</title>
+    <meta
+      name="description"
+      content="Interactive playground to test the browser Summarizer API (Chrome built-in AI / Gemini Nano)."
+    />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="app-header__inner">
+        <div class="app-header__title">
+          <h1>Summarizer API Playground</h1>
+          <p class="subtitle">
+            Test the browser <strong>Summarizer API</strong> (Chrome built-in AI ·
+            Gemini Nano) — on-device, private, no server calls.
+          </p>
+        </div>
+        <div id="status-badge" class="badge badge--unknown" title="API status">
+          Checking…
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- ============================ DIAGNOSTICS ============================ -->
+      <section class="card" aria-labelledby="h-diag">
+        <div class="card__head">
+          <h2 id="h-diag">1 · Diagnostics</h2>
+          <button id="btn-recheck" class="btn btn--ghost" type="button">
+            Re-check availability
+          </button>
+        </div>
+        <div class="diag-grid">
+          <div class="diag">
+            <span class="diag__label">Feature detected</span>
+            <span id="diag-feature" class="diag__value">—</span>
+          </div>
+          <div class="diag">
+            <span class="diag__label">Secure context</span>
+            <span id="diag-secure" class="diag__value">—</span>
+          </div>
+          <div class="diag">
+            <span class="diag__label">User activation</span>
+            <span id="diag-activation" class="diag__value">—</span>
+          </div>
+          <div class="diag">
+            <span class="diag__label">Availability</span>
+            <span id="diag-availability" class="diag__value">—</span>
+          </div>
+        </div>
+        <details class="hint">
+          <summary>Requirements &amp; setup (Chrome 138+)</summary>
+          <ul>
+            <li>Chrome 138+ on desktop (Windows 10/11, macOS 13+, Linux, or Chromebook Plus).</li>
+            <li>~22 GB free disk space; GPU with &gt; 4 GB VRAM, or 16 GB RAM &amp; 4+ CPU cores.</li>
+            <li>
+              On <code>localhost</code>, enable
+              <code>chrome://flags/#optimization-guide-on-device-model</code> and
+              <code>chrome://flags/#summarization-api-for-gemini-nano</code>, then relaunch.
+            </li>
+            <li>
+              Check model status at <code>chrome://on-device-internals</code>. First use
+              downloads the model — watch the progress bar below.
+            </li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- ========================== CONFIGURATION =========================== -->
+      <section class="card" aria-labelledby="h-config">
+        <div class="card__head">
+          <h2 id="h-config">2 · Configuration</h2>
+          <span id="session-stale" class="pill pill--warn" hidden>
+            Config changed — recreate session to apply
+          </span>
+        </div>
+
+        <div class="grid-3">
+          <label class="field">
+            <span class="field__label">type</span>
+            <select id="cfg-type" class="control">
+              <option value="key-points" selected>key-points</option>
+              <option value="tldr">tldr</option>
+              <option value="teaser">teaser</option>
+              <option value="headline">headline</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">format</span>
+            <select id="cfg-format" class="control">
+              <option value="markdown" selected>markdown</option>
+              <option value="plain-text">plain-text</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">length</span>
+            <select id="cfg-length" class="control">
+              <option value="short" selected>short</option>
+              <option value="medium">medium</option>
+              <option value="long">long</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">
+              preference
+              <span class="field__note">(newer builds)</span>
+            </span>
+            <select id="cfg-preference" class="control">
+              <option value="" selected>— unset —</option>
+              <option value="auto">auto</option>
+              <option value="speed">speed</option>
+              <option value="capability">capability</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">outputLanguage</span>
+            <select id="cfg-output-lang" class="control">
+              <option value="" selected>— browser default —</option>
+              <option value="en">en — English</option>
+              <option value="es">es — Spanish</option>
+              <option value="ja">ja — Japanese</option>
+              <option value="de">de — German</option>
+              <option value="fr">fr — French</option>
+            </select>
+          </label>
+
+          <div class="field">
+            <span class="field__label">expectedInputLanguages</span>
+            <div id="cfg-input-langs" class="checks">
+              <label><input type="checkbox" value="en" checked /> en</label>
+              <label><input type="checkbox" value="es" /> es</label>
+              <label><input type="checkbox" value="ja" /> ja</label>
+              <label><input type="checkbox" value="de" /> de</label>
+              <label><input type="checkbox" value="fr" /> fr</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field__label">expectedContextLanguages</span>
+            <div id="cfg-context-langs" class="checks">
+              <label><input type="checkbox" value="en" /> en</label>
+              <label><input type="checkbox" value="es" /> es</label>
+              <label><input type="checkbox" value="ja" /> ja</label>
+              <label><input type="checkbox" value="de" /> de</label>
+              <label><input type="checkbox" value="fr" /> fr</label>
+            </div>
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="field__label">
+            sharedContext
+            <span class="field__note">(applies to the whole session)</span>
+          </span>
+          <textarea
+            id="cfg-shared"
+            class="control"
+            rows="2"
+            placeholder="e.g. These are articles from a technology newspaper."
+          ></textarea>
+        </label>
+
+        <p class="hint-inline">
+          Expected output → <span id="hint-output" class="mono">—</span>
+        </p>
+      </section>
+
+      <!-- ============================= SESSION ============================== -->
+      <section class="card" aria-labelledby="h-session">
+        <div class="card__head">
+          <h2 id="h-session">3 · Session</h2>
+        </div>
+        <div class="btn-row">
+          <button id="btn-create" class="btn btn--primary" type="button">
+            Create / recreate session
+          </button>
+          <button id="btn-destroy" class="btn btn--danger" type="button" disabled>
+            Destroy session
+          </button>
+        </div>
+
+        <div id="download-wrap" class="progress" hidden>
+          <div class="progress__track">
+            <div id="download-bar" class="progress__bar" style="width: 0%"></div>
+          </div>
+          <span id="download-pct" class="progress__pct">0%</span>
+        </div>
+
+        <p id="session-status" class="status-line">No active session.</p>
+      </section>
+
+      <!-- ============================== INPUT =============================== -->
+      <section class="card" aria-labelledby="h-input">
+        <div class="card__head">
+          <h2 id="h-input">4 · Input</h2>
+          <div class="sample-loader">
+            <select id="sample-select" class="control control--sm">
+              <option value="">Load a sample…</option>
+            </select>
+            <button id="btn-load-sample" class="btn btn--ghost" type="button">
+              Load
+            </button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="field__label">Source text</span>
+          <textarea
+            id="source-text"
+            class="control"
+            rows="9"
+            placeholder="Paste or type the text you want to summarize…"
+          ></textarea>
+        </label>
+
+        <label class="field">
+          <span class="field__label">
+            context <span class="field__note">(per-call background detail)</span>
+          </span>
+          <input
+            id="call-context"
+            class="control"
+            type="text"
+            placeholder="e.g. This article is intended for a tech-savvy audience."
+          />
+        </label>
+
+        <div class="input-meta">
+          <span><span id="count-words">0</span> words</span>
+          <span><span id="count-chars">0</span> chars</span>
+          <button id="btn-measure" class="btn btn--ghost btn--sm" type="button">
+            Measure input usage
+          </button>
+          <span id="usage-status" class="mono muted">—</span>
+        </div>
+      </section>
+
+      <!-- ============================== RUN ================================= -->
+      <section class="card" aria-labelledby="h-run">
+        <div class="card__head">
+          <h2 id="h-run">5 · Run</h2>
+          <span id="run-status" class="run-status"></span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-summarize" class="btn btn--primary" type="button">
+            Summarize (batch)
+          </button>
+          <button id="btn-stream" class="btn btn--primary" type="button">
+            Summarize (streaming)
+          </button>
+          <button id="btn-abort" class="btn btn--danger" type="button" disabled>
+            Abort
+          </button>
+        </div>
+
+        <div class="compare-row">
+          <label class="field field--inline">
+            <span class="field__label">Comparison mode</span>
+            <select id="compare-axis" class="control control--sm">
+              <option value="length">Vary length (current type)</option>
+              <option value="type">Vary type (current length)</option>
+              <option value="grid">Full grid (type × length)</option>
+            </select>
+          </label>
+          <button id="btn-compare" class="btn btn--secondary" type="button">
+            Run comparison
+          </button>
+        </div>
+      </section>
+
+      <!-- ============================= OUTPUT =============================== -->
+      <section class="card" aria-labelledby="h-output">
+        <div class="card__head">
+          <h2 id="h-output">6 · Output</h2>
+          <div class="out-tools">
+            <span id="output-latency" class="mono muted"></span>
+            <button id="btn-toggle-raw" class="btn btn--ghost btn--sm" type="button">
+              View raw
+            </button>
+            <button id="btn-copy" class="btn btn--ghost btn--sm" type="button">
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <div id="rendered-output" class="output" aria-live="polite">
+          <p class="placeholder">The summary will appear here.</p>
+        </div>
+        <pre id="raw-output" class="output output--raw" hidden></pre>
+
+        <div id="compare-results" class="compare-grid" hidden></div>
+      </section>
+
+      <!-- ============================ EVENT LOG ============================= -->
+      <section class="card" aria-labelledby="h-log">
+        <div class="card__head">
+          <h2 id="h-log">7 · Event log</h2>
+          <button id="btn-clear-log" class="btn btn--ghost btn--sm" type="button">
+            Clear
+          </button>
+        </div>
+        <div id="event-log" class="log" role="log" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>
+        Uses the on-device <code>Summarizer</code> global. Nothing you type
+        leaves your machine.
+      </span>
+      <span>
+        <a
+          href="https://developer.mozilla.org/en-US/docs/Web/API/Summarizer_API"
+          target="_blank"
+          rel="noopener"
+          >MDN docs</a
+        >
+        ·
+        <a
+          href="https://developer.chrome.com/docs/ai/summarizer-api"
+          target="_blank"
+          rel="noopener"
+          >Chrome docs</a
+        >
+      </span>
+    </footer>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
